@@ -105,16 +105,42 @@ function cameraErrorMessage(err){
  if(err&&err.name==='OverconstrainedError')return 'A câmera não aceitou a configuração solicitada. Tente novamente com uma configuração mais simples.';
  return 'Não foi possível abrir a câmera ('+(err&&err.name?err.name:'erro não identificado')+'). Verifique as permissões do site.';
 }
-function captureCurrentPhoto(auto=false){
- if(!cameraStream||!cameraVideo.videoWidth)return;
- stopAutoScan();captureCanvas.width=cameraVideo.videoWidth;captureCanvas.height=cameraVideo.videoHeight;
- const ctx=captureCanvas.getContext('2d',{willReadFrequently:false});ctx.drawImage(cameraVideo,0,0,captureCanvas.width,captureCanvas.height);
- cameraPreview.src=captureCanvas.toDataURL('image/jpeg',.97);cameraPreview.style.display='block';
- document.getElementById('retakePhoto').disabled=false;document.getElementById('readOMR').disabled=false;document.getElementById('manualCorners').disabled=false;
- setCameraStatus(auto?'Cartão capturado automaticamente após detecção e estabilização. Iniciando conferência OMR…':'Cartão fotografado manualmente. Solicite o reconhecimento OMR e revise as respostas.');
+function captureCurrentPhoto(auto = false) {
+ if (!cameraStream || !cameraVideo.videoWidth) return;
+
+ // Se foi captura automática, guarda os cantos escalados para a resolução real da foto
+ if (auto && lastStableQuad && window.__lastScanSize) {
+   const sx = cameraVideo.videoWidth / window.__lastScanSize.w;
+   const sy = cameraVideo.videoHeight / window.__lastScanSize.h;
+   window.__autoQuad = lastStableQuad.map(p => ({ x: p.x * sx, y: p.y * sy }));
+ } else {
+   window.__autoQuad = null;
+ }
+
+ stopAutoScan();
+ captureCanvas.width = cameraVideo.videoWidth;
+ captureCanvas.height = cameraVideo.videoHeight;
+ const ctx = captureCanvas.getContext('2d', { willReadFrequently: false });
+ ctx.drawImage(cameraVideo, 0, 0, captureCanvas.width, captureCanvas.height);
+ cameraPreview.src = captureCanvas.toDataURL('image/jpeg', 0.97);
+ cameraPreview.style.display = 'block';
+ document.getElementById('retakePhoto').disabled = false;
+ document.getElementById('readOMR').disabled = false;
+ document.getElementById('manualCorners').disabled = false;
+ setCameraStatus(
+   auto
+     ? 'Cartão capturado automaticamente. Iniciando leitura OMR…'
+     : 'Cartão fotografado manualmente. Toque em “Reconhecer respostas”.'
+ );
  stopCamera();
- if(auto){setTimeout(()=>{const b=document.getElementById('readOMR');if(b&&!b.disabled)b.click()},350)}
+ if (auto) {
+   setTimeout(() => {
+     const b = document.getElementById('readOMR');
+     if (b && !b.disabled) b.click();
+   }, 250);
+ }
 }
+
 // Tolerância maior a micro-tremores da mão (até 3.5% da largura da imagem)
 function quadStable(q1, q2, w = 640) {
  if (!q1 || !q2) return false;
@@ -174,6 +200,7 @@ function scanCameraFrame() {
    const scale = Math.min(1, maxW / cameraVideo.videoWidth);
    const w = Math.round(cameraVideo.videoWidth * scale);
    const h = Math.round(cameraVideo.videoHeight * scale);
+   window.__lastScanSize = { w, h };
    const c = document.createElement('canvas');
    c.width = w; c.height = h;
    c.getContext('2d').drawImage(cameraVideo, 0, 0, w, h);
@@ -250,101 +277,91 @@ function orderQuad(pts){
 }
 // Detecta os seis marcadores laterais; se algum marcador menor falhar,
 // usa os quatro marcadores maiores dos cantos como alternativa.
-function detectSixMarkers(src){
- let gray=new cv.Mat(),bin=new cv.Mat(),contours=new cv.MatVector(),hier=new cv.Mat();
- let k=null,cand=[];
- try{
-   cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
-   cv.GaussianBlur(gray,gray,new cv.Size(5,5),0);
-   const blockSize=Math.max(15,(Math.floor(Math.min(src.cols,src.rows)/22)|1));
-   cv.adaptiveThreshold(gray,bin,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY_INV,blockSize,10);
-   k=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(3,3));
-   cv.morphologyEx(bin,bin,cv.MORPH_CLOSE,k);
-   cv.findContours(bin,contours,hier,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);
-
-   // O limite inferior é deliberadamente baixo para não descartar os marcadores laterais de 4 mm.
-   const minArea=Math.max(18,src.cols*src.rows*0.000002),maxArea=src.cols*src.rows*0.025;
-   for(let i=0;i<contours.size();i++){
-     let c=contours.get(i),ap=null;
-     try{
-       const area=Math.abs(cv.contourArea(c));
-       if(area<minArea||area>maxArea)continue;
-       const per=cv.arcLength(c,true);ap=new cv.Mat();cv.approxPolyDP(c,ap,0.07*per,true);
-       const rr=cv.boundingRect(c),ratio=rr.width/Math.max(1,rr.height);
-       const fill=area/Math.max(1,rr.width*rr.height);
-       if(ap.rows>=4&&ap.rows<=8&&ratio>0.55&&ratio<1.8&&fill>0.45&&rr.width>=4&&rr.height>=4){
-         cand.push({x:rr.x+rr.width/2,y:rr.y+rr.height/2,w:rr.width,h:rr.height,area});
-       }
-     }finally{if(ap)ap.delete();c.delete();}
-   }
- }finally{
-   gray.delete();bin.delete();contours.delete();hier.delete();if(k)k.delete();
+function detectSixMarkers(origSrc) {
+ const targetW = 800;
+ const scale = origSrc.cols > targetW ? targetW / origSrc.cols : 1;
+ let src = origSrc;
+ if (scale < 1) {
+   src = new cv.Mat();
+   cv.resize(origSrc, src, new cv.Size(Math.round(origSrc.cols * scale), Math.round(origSrc.rows * scale)), 0, 0, cv.INTER_AREA);
  }
- if(cand.length<4)return null;
- cand.sort((a,b)=>b.area-a.area);
- cand=cand.slice(0,40);
 
- // Primeira tentativa: seis marcadores em duas colunas (três por lateral).
- const minX=Math.min(...cand.map(p=>p.x)),maxX=Math.max(...cand.map(p=>p.x)),span=maxX-minX;
- if(span>src.cols*0.30){
-   const left=cand.filter(p=>p.x<minX+span*0.24).sort((a,b)=>a.y-b.y);
-   const right=cand.filter(p=>p.x>maxX-span*0.24).sort((a,b)=>a.y-b.y);
-   function three(arr){
-     if(arr.length<3)return null;
-     let best=null,score=1e99;
-     for(let a=0;a<arr.length-2;a++)for(let b=a+1;b<arr.length-1;b++)for(let c=b+1;c<arr.length;c++){
-       const v=[arr[a],arr[b],arr[c]],g1=v[1].y-v[0].y,g2=v[2].y-v[1].y;
-       if(g1<src.rows*0.10||g2<src.rows*0.10)continue;
-       const xAlign=(Math.abs(v[1].x-v[0].x)+Math.abs(v[2].x-v[1].x))/Math.max(1,g1+g2);
-       const areaVar=Math.max(v[0].area,v[1].area,v[2].area)/Math.max(1,Math.min(v[0].area,v[1].area,v[2].area))-1;
-       const sc=Math.abs(g1-g2)/Math.max(g1,g2)+xAlign*2+areaVar*0.20;
-       if(sc<score){score=sc;best=v;}
+ let gray = new cv.Mat(), bin = new cv.Mat(), contours = new cv.MatVector(), hier = new cv.Mat();
+ cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+ cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
+
+ // Bloco proporcional fixo em imagem normalizada (~35px) + fallback Otsu
+ cv.adaptiveThreshold(gray, bin, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 35, 10);
+ let k = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3));
+ cv.morphologyEx(bin, bin, cv.MORPH_CLOSE, k);
+ cv.findContours(bin, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+ let cand = [];
+ const minArea = src.cols * src.rows * 0.00003;
+ const maxArea = src.cols * src.rows * 0.025;
+
+ for (let i = 0; i < contours.size(); i++) {
+   let c = contours.get(i), area = Math.abs(cv.contourArea(c));
+   if (area > minArea && area < maxArea) {
+     let per = cv.arcLength(c, true), ap = new cv.Mat();
+     cv.approxPolyDP(c, ap, 0.07 * per, true);
+     let rr = cv.boundingRect(c), ratio = rr.width / Math.max(1, rr.height);
+     const fillRatio = area / Math.max(1, rr.width * rr.height);
+     if (ap.rows >= 4 && ap.rows <= 6 && ratio > 0.68 && ratio < 1.45 && fillRatio > 0.62 && rr.width >= 5 && rr.height >= 5) {
+       cand.push({
+         x: (rr.x + rr.width / 2) / scale,
+         y: (rr.y + rr.height / 2) / scale,
+         w: rr.width / scale,
+         h: rr.height / scale,
+         area: area / (scale * scale)
+       });
      }
-     return best;
+     ap.delete();
    }
-   const L=three(left),R=three(right);
-   if(L&&R){
-     const avg=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
-     const top=avg(L[0],R[0]),mid=avg(L[1],R[1]),bottom=avg(L[2],R[2]);
-     const quad=orderQuad([L[0],R[0],R[2],L[2]]);
-     const midError=Math.abs(mid.y-(top.y+bottom.y)/2)/Math.max(1,bottom.y-top.y);
-     const valid=midError<0.16&&Math.abs(L[1].x-L[0].x)<src.cols*0.12&&Math.abs(R[1].x-R[0].x)<src.cols*0.12;
-     if(valid)return {quad,valid:true,markers:[...L,...R],method:'six'};
-   }
+   c.delete();
  }
 
- // Plano B: usa os quatro quadrados grandes dos cantos, sem depender dos dois menores.
- // Os cantos são escolhidos por posição extrema e tamanho, não por texto ou bolhas centrais.
- const pool=cand.slice(0,24);
- const xMin=Math.min(...pool.map(p=>p.x)),xMax=Math.max(...pool.map(p=>p.x));
- const yMin=Math.min(...pool.map(p=>p.y)),yMax=Math.max(...pool.map(p=>p.y));
- const targets=[
-   {x:xMin,y:yMin}, {x:xMax,y:yMin},
-   {x:xMax,y:yMax}, {x:xMin,y:yMax}
- ];
- const chosen=[];
- for(const t of targets){
-   let best=null,bestScore=1e99;
-   for(const p of pool){
-     if(chosen.includes(p))continue;
-     const dx=(p.x-t.x)/Math.max(1,src.cols),dy=(p.y-t.y)/Math.max(1,src.rows);
-     const dist=Math.hypot(dx,dy);
-     // Penaliza candidatos muito pequenos: os quatro marcadores de canto são os maiores.
-     const sizePenalty=0.025/Math.sqrt(Math.max(1,p.area));
-     const score=dist+sizePenalty;
-     if(score<bestScore){bestScore=score;best=p;}
+ gray.delete(); bin.delete(); contours.delete(); hier.delete(); k.delete();
+ if (src !== origSrc) src.delete();
+
+ if (cand.length < 6) return null;
+
+ cand.sort((a, b) => b.area - a.area);
+ cand = cand.slice(0, Math.min(30, cand.length));
+ const minX = Math.min(...cand.map(p => p.x)), maxX = Math.max(...cand.map(p => p.x)), span = maxX - minX;
+ if (span < origSrc.cols * 0.30) return null;
+
+ const left = cand.filter(p => p.x < minX + span * 0.22).sort((a, b) => a.y - b.y);
+ const right = cand.filter(p => p.x > maxX - span * 0.22).sort((a, b) => a.y - b.y);
+
+ function three(arr) {
+   if (arr.length < 3) return null;
+   let best = null, score = 1e99;
+   for (let a = 0; a < arr.length - 2; a++) {
+     for (let b = a + 1; b < arr.length - 1; b++) {
+       for (let c = b + 1; c < arr.length; c++) {
+         let v = [arr[a], arr[b], arr[c]], g1 = v[1].y - v[0].y, g2 = v[2].y - v[1].y;
+         if (g1 < origSrc.rows * 0.12 || g2 < origSrc.rows * 0.12) continue;
+         const xAlign = (Math.abs(v[1].x - v[0].x) + Math.abs(v[2].x - v[1].x)) / Math.max(1, g1 + g2);
+         const areaVar = (Math.max(v[0].area, v[1].area, v[2].area) / Math.max(1, Math.min(v[0].area, v[1].area, v[2].area))) - 1;
+         let sc = Math.abs(g1 - g2) / Math.max(g1, g2) + xAlign * 2.2 + areaVar * 0.3;
+         if (sc < score) { score = sc; best = v; }
+       }
+     }
    }
-   if(best)chosen.push(best);
+   return best;
  }
- if(chosen.length!==4)return null;
- const quad=orderQuad(chosen);
- const [tl,tr,br,bl]=quad;
- const width=(Math.hypot(tr.x-tl.x,tr.y-tl.y)+Math.hypot(br.x-bl.x,br.y-bl.y))/2;
- const height=(Math.hypot(bl.x-tl.x,bl.y-tl.y)+Math.hypot(br.x-tr.x,br.y-tr.y))/2;
- const ratio=width/Math.max(1,height);
- const area=Math.abs((tl.x*tr.y+tr.x*br.y+br.x*bl.y+bl.x*tl.y)-(tl.y*tr.x+tr.y*br.x+br.y*bl.x+bl.y*tl.x))/2;
- const valid=ratio>0.40&&ratio<1.05&&area/(src.cols*src.rows)>0.08;
- return valid?{quad,valid:true,markers:chosen,method:'four-corners'}:null;
+
+ const L = three(left), R = three(right);
+ if (!L || !R) return null;
+
+ const avg = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+ const tl = avg(L[0], R[0]), ml = avg(L[1], R[1]), bl = avg(L[2], R[2]);
+ const quad = orderQuad([L[0], R[0], R[2], L[2]]);
+ const midExpected = (tl.y + bl.y) / 2;
+ const midError = Math.abs(ml.y - midExpected) / Math.max(1, bl.y - tl.y);
+ const valid = midError < 0.11 && Math.abs(L[1].x - L[0].x) < origSrc.cols * 0.08 && Math.abs(R[1].x - R[0].x) < origSrc.cols * 0.08;
+ return { quad, valid, markers: [...L, ...R] };
 }
 
 // 2. Retificação de perspectiva normalizada
@@ -426,48 +443,57 @@ function readBubbles(warped){
 }
 
 // 4. Botão de leitura corrigido (chama detectSixMarkers corretamente + preview da folha retificada)
-document.getElementById('readOMR').onclick=async()=>{
- if(!cameraPreview.src){setOMRStatus('Fotografe o cartão antes de iniciar a leitura.');return;}
- if(!window.cv||!cv.Mat){setOMRStatus('O módulo de visão computacional ainda está carregando. Aguarde alguns segundos.');return;}
- const btn=document.getElementById('readOMR');
- btn.disabled=true;
- setOMRStatus('Localizando os marcadores de referência (seis laterais ou quatro cantos), corrigindo perspectiva e lendo as bolhas…');
- try{
-   let src=cv.imread(cameraPreview);
-   let quad=null;
-   if(window.__manualQuad){
-     quad=orderQuad(window.__manualQuad);
-     window.__manualQuad=null;
-   }else{
-     const det=detectSixMarkers(src);
-     if(det&&det.quad)quad=det.quad;
+document.getElementById('readOMR').onclick = async () => {
+ if (!cameraPreview.src) { setOMRStatus('Fotografe o cartão antes de iniciar a leitura.'); return; }
+ if (!window.cv || !cv.Mat) { setOMRStatus('O módulo de visão computacional ainda está carregando.'); return; }
+ const btn = document.getElementById('readOMR');
+ btn.disabled = true;
+ setOMRStatus('Alinhando cartão e lendo as alternativas…');
+ try {
+   let src = cv.imread(cameraPreview);
+   let quad = null;
+
+   if (window.__manualQuad) {
+     quad = orderQuad(window.__manualQuad);
+     window.__manualQuad = null;
+   } else {
+     // Tenta primeiro detectar na foto normalizada; se falhar, usa os cantos já validados na captura automática
+     const det = detectSixMarkers(src);
+     if (det && det.quad) {
+       quad = det.quad;
+     } else if (window.__autoQuad) {
+       quad = orderQuad(window.__autoQuad);
+     }
    }
-   if(!quad){
+
+   if (!quad) {
      src.delete();
-     throw new Error('Não consegui localizar os marcadores de referência. Confira se os quatro quadrados dos cantos aparecem inteiros na foto, sem cortes, sombras fortes ou reflexos. Se necessário, use “Marcar 4 cantos manualmente”.');
+     throw new Error('Não consegui localizar os 4 cantos. Use “Marcar 4 cantos manualmente” na foto abaixo.');
    }
-   let warped=warpSheet(src,quad);
-   let read=readBubbles(warped);
+
+   let warped = warpSheet(src, quad);
+   let read = readBubbles(warped);
    src.delete();
    warped.delete();
 
-   let active=getActiveAssessment(),n=active?(Number(active.questionCount)||90):90;
-   responses=Array(90).fill('');
-   for(let i=0;i<n;i++)responses[i]=read.out[i]||'';
+   let active = getActiveAssessment(), n = active ? (Number(active.questionCount) || 90) : 90;
+   responses = Array(90).fill('');
+   for (let i = 0; i < n; i++) responses[i] = read.out[i] || '';
    renderStudent();
 
-   let found=responses.slice(0,n).filter(Boolean).length;
-   const issues=read.uncertain.filter(u=>u.q<=n);
-   const issueList=issues.length?' (Questões: '+issues.slice(0,8).map(u=>u.q).join(', ')+(issues.length>8?'…':'')+')':'';
-   setOMRStatus(`Leitura concluída: ${found}/${n} respostas identificadas. ${issues.length} item(ns) para revisão${issueList}.`);
-   document.getElementById('gradeStatus').textContent='Respostas importadas da leitura OMR. Confira os itens sinalizados antes de finalizar.';
-   document.getElementById('studentGrid').scrollIntoView({behavior:'smooth',block:'start'});
- }catch(e){
-   setOMRStatus('Falha na leitura: '+e.message);
- }finally{
-   btn.disabled=false;
+   let found = responses.slice(0, n).filter(Boolean).length;
+   const issues = read.uncertain.filter(u => u.q <= n);
+   const issueList = issues.length ? ' (Revisar: ' + issues.slice(0, 8).map(u => u.q).join(', ') + (issues.length > 8 ? '…' : '') + ')' : '';
+   setOMRStatus(`Leitura concluída: ${found}/${n} respostas identificadas. ${issues.length} item(ns) duvidoso(s)${issueList}.`);
+   document.getElementById('gradeStatus').textContent = 'Respostas importadas da leitura OMR. Confira antes de corrigir.';
+   document.getElementById('studentGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+ } catch (e) {
+   setOMRStatus('Falha na leitura: ' + e.message);
+ } finally {
+   btn.disabled = false;
  }
 };
+
 let manualPoints=[];const cornerCanvas=document.getElementById('cornerCanvas');
 document.getElementById('manualCorners').onclick=()=>{if(!cameraPreview.src)return;manualPoints=[];cornerCanvas.style.display='block';cornerCanvas.width=900;cornerCanvas.height=Math.round(900*cameraPreview.naturalHeight/cameraPreview.naturalWidth);const cx=cornerCanvas.getContext('2d');cx.drawImage(cameraPreview,0,0,cornerCanvas.width,cornerCanvas.height);setOMRStatus('Toque nos quatro cantos da folha: superior esquerdo, superior direito, inferior direito e inferior esquerdo.');};
 cornerCanvas.addEventListener('click',ev=>{if(cornerCanvas.style.display==='none')return;const r=cornerCanvas.getBoundingClientRect(),x=(ev.clientX-r.left)*cornerCanvas.width/r.width,y=(ev.clientY-r.top)*cornerCanvas.height/r.height;manualPoints.push({x:x*cameraPreview.naturalWidth/cornerCanvas.width,y:y*cameraPreview.naturalHeight/cornerCanvas.height});const c=cornerCanvas.getContext('2d');c.fillStyle='#e11';c.beginPath();c.arc(x,y,10,0,Math.PI*2);c.fill();c.fillStyle='#fff';c.font='bold 18px sans-serif';c.fillText(String(manualPoints.length),x+12,y-8);if(manualPoints.length===4){window.__manualQuad=manualPoints.slice();setOMRStatus('Quatro cantos registrados. Toque novamente em “Reconhecer respostas”.');cornerCanvas.style.display='none';}});
