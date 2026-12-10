@@ -115,28 +115,116 @@ function captureCurrentPhoto(auto=false){
  stopCamera();
  if(auto){setTimeout(()=>{const b=document.getElementById('readOMR');if(b&&!b.disabled)b.click()},350)}
 }
-function quadStable(q1,q2){if(!q1||!q2)return false;let max=0;for(let i=0;i<4;i++){const dx=(q1[i].x-q2[i].x),dy=(q1[i].y-q2[i].y);max=Math.max(max,Math.hypot(dx,dy))}return max<Math.max(12,Math.min(cameraVideo.videoWidth,cameraVideo.videoHeight)*.018)}
-function evaluateQuad(q,w,h){
- if(!q||q.length!==4)return false;
- const [tl,tr,br,bl]=q;const top=Math.hypot(tr.x-tl.x,tr.y-tl.y),bottom=Math.hypot(br.x-bl.x,br.y-bl.y),left=Math.hypot(bl.x-tl.x,bl.y-tl.y),right=Math.hypot(br.x-tr.x,br.y-tr.y);
- const ratio=((top+bottom)/2)/Math.max(1,(left+right)/2),area=Math.abs((tl.x*tr.y+tr.x*br.y+br.x*bl.y+bl.x*tl.y)-(tl.y*tr.x+tr.y*br.x+br.y*bl.x+bl.y*tl.x))/2;
- const coverage=area/(w*h);return ratio>.52&&ratio<.88&&coverage>.22&&q.every(p=>p.x>w*.015&&p.x<w*.985&&p.y>h*.015&&p.y<h*.985);
+// Tolerância maior a micro-tremores da mão (até 3.5% da largura da imagem)
+function quadStable(q1, q2, w = 640) {
+ if (!q1 || !q2) return false;
+ let maxMove = 0;
+ for (let i = 0; i < 4; i++) {
+   const dist = Math.hypot(q1[i].x - q2[i].x, q1[i].y - q2[i].y);
+   if (dist > maxMove) maxMove = dist;
+ }
+ return maxMove < w * 0.035;
 }
-function scanCameraFrame(){
- if(!cameraStream||!cameraVideo.videoWidth||scanBusy)return;
- if(!window.cv||!cv.Mat){setDetectionState('bad','CARREGANDO LEITOR');setCameraStatus('Câmera ativa. Carregando o módulo de visão computacional para detectar o cartão…');autoScanTimer=setTimeout(scanCameraFrame,500);return}
- scanBusy=true;let small=null;
- try{
-  const maxW=640,scale=Math.min(1,maxW/cameraVideo.videoWidth),w=Math.round(cameraVideo.videoWidth*scale),h=Math.round(cameraVideo.videoHeight*scale);
-  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(cameraVideo,0,0,w,h);
-  small=cv.imread(c);const fid=detectSixMarkers(small);const q=fid?fid.quad:null;let good=!!(fid&&fid.valid&&evaluateQuad(q,w,h));
-  if(good&&lastStableQuad&&quadStable(q,lastStableQuad))autoStableCount++;else autoStableCount=good?1:0;
-  lastStableQuad=good?q.map(p=>({x:p.x,y:p.y})):null;
-  if(good){setDetectionState('good','CARTÃO DETECTADO');setCameraStatus(`Seis referências localizadas. Estabilize a folha… ${Math.min(autoStableCount,8)}/8`)}
-  else{setDetectionState('bad','PROCURANDO CARTÃO');setCameraStatus('Enquadre o cartão inteiro e mantenha visíveis os seis quadrados pretos (superiores, centrais e inferiores). Evite reflexos.')}
-  if(good&&autoStableCount>=8&&autoCaptureArmed){autoCaptureArmed=false;setDetectionState('good','CAPTURANDO…');setCameraStatus('Enquadramento estável! Capturando automaticamente…');setTimeout(()=>captureCurrentPhoto(true),180);return}
- }catch(e){setDetectionState('bad','AJUSTE O ENQUADRAMENTO')}finally{if(small)small.delete();scanBusy=false}
- if(cameraStream)autoScanTimer=setTimeout(scanCameraFrame,260);
+
+// Aceita enquadramentos mais próximos ou mais afastados (cobertura a partir de 14%)
+function evaluateQuad(q, w, h) {
+ if (!q || q.length !== 4) return false;
+ const [tl, tr, br, bl] = q;
+ const top = Math.hypot(tr.x - tl.x, tr.y - tl.y);
+ const bottom = Math.hypot(br.x - bl.x, br.y - bl.y);
+ const left = Math.hypot(bl.x - tl.x, bl.y - tl.y);
+ const right = Math.hypot(br.x - tr.x, br.y - tr.y);
+ const ratio = ((top + bottom) / 2) / Math.max(1, (left + right) / 2);
+ const area = Math.abs(
+   (tl.x * tr.y + tr.x * br.y + br.x * bl.y + bl.x * tl.y) -
+   (tl.y * tr.x + tr.y * br.x + br.y * bl.x + bl.y * tl.x)
+ ) / 2;
+ const coverage = area / (w * h);
+ return (
+   ratio > 0.45 &&
+   ratio < 0.95 &&
+   coverage > 0.14 &&
+   q.every(p => p.x > w * 0.01 && p.x < w * 0.99 && p.y > h * 0.01 && p.y < h * 0.99)
+ );
+}
+
+// Verifica se o quadro atual não está borrado por movimento rápido
+function isFrameSharp(mat) {
+ let gray = new cv.Mat(), lap = new cv.Mat(), mean = new cv.Mat(), std = new cv.Mat();
+ cv.cvtColor(mat, gray, cv.COLOR_RGBA2GRAY);
+ cv.Laplacian(gray, lap, cv.CV_64F);
+ cv.meanStdDev(lap, mean, std);
+ const sharpness = Math.pow(std.doubleAt(0, 0), 2);
+ gray.delete(); lap.delete(); mean.delete(); std.delete();
+ return sharpness > 45; // abaixo disso há desfoque de movimento forte
+}
+
+function scanCameraFrame() {
+ if (!cameraStream || !cameraVideo.videoWidth || scanBusy) return;
+ if (!window.cv || !cv.Mat) {
+   setDetectionState('bad', 'CARREGANDO LEITOR');
+   setCameraStatus('Câmera ativa. Carregando módulo de visão computacional…');
+   autoScanTimer = setTimeout(scanCameraFrame, 300);
+   return;
+ }
+ scanBusy = true;
+ let small = null;
+ try {
+   const maxW = 540; // menor resolução = processamento ~35% mais rápido
+   const scale = Math.min(1, maxW / cameraVideo.videoWidth);
+   const w = Math.round(cameraVideo.videoWidth * scale);
+   const h = Math.round(cameraVideo.videoHeight * scale);
+   const c = document.createElement('canvas');
+   c.width = w; c.height = h;
+   c.getContext('2d').drawImage(cameraVideo, 0, 0, w, h);
+
+   small = cv.imread(c);
+   const fid = detectSixMarkers(small);
+   const q = fid ? fid.quad : null;
+   const validShape = !!(fid && fid.valid && evaluateQuad(q, w, h));
+   const sharp = validShape ? isFrameSharp(small) : false;
+   const good = validShape && sharp;
+
+   if (good) {
+     if (!lastStableQuad || quadStable(q, lastStableQuad, w)) {
+       autoStableCount++;
+     } else {
+       // Em vez de zerar por um tremor leve, mantém progresso parcial
+       autoStableCount = Math.max(1, autoStableCount - 1);
+     }
+     lastStableQuad = q.map(p => ({ x: p.x, y: p.y }));
+   } else {
+     // Decaimento suave: não perde toda a contagem se 1 quadro falhar
+     autoStableCount = Math.max(0, autoStableCount - 1);
+     if (autoStableCount === 0) lastStableQuad = null;
+   }
+
+   if (good) {
+     setDetectionState('good', 'CARTÃO DETECTADO');
+     setCameraStatus(`Marcadores alinhados! Capturando… (${Math.min(autoStableCount, 3)}/3)`);
+   } else if (validShape && !sharp) {
+     setDetectionState('bad', 'IMAGEM BORRADA');
+     setCameraStatus('Cartão localizado, mas a imagem está tremida. Segure firme por meio segundo…');
+   } else {
+     setDetectionState('bad', 'PROCURANDO CARTÃO');
+     setCameraStatus('Enquadre os 6 quadrados pretos da folha dentro da moldura.');
+   }
+
+   // Dispara com apenas 3 quadros válidos (~0,45 segundo)
+   if (good && autoStableCount >= 3 && autoCaptureArmed) {
+     autoCaptureArmed = false;
+     setDetectionState('good', 'CAPTURANDO…');
+     setCameraStatus('Captura realizada!');
+     captureCurrentPhoto(true);
+     return;
+   }
+ } catch (e) {
+   setDetectionState('bad', 'AJUSTE O ENQUADRAMENTO');
+ } finally {
+   if (small) small.delete();
+   scanBusy = false;
+ }
+ if (cameraStream) autoScanTimer = setTimeout(scanCameraFrame, 150);
 }
 document.getElementById('startCamera').onclick=async()=>{
  if(!window.isSecureContext){setCameraStatus(cameraErrorMessage({name:'SecurityError'}));return}
