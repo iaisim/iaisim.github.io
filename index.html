@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#087a3b">
-<title>IAI | Instrumento de Avaliação Integrada — 100 Questões</title>
+<title>IAI - SIM | Cartão Resposta e Leitor Óptico (100 Questões)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{--green:#087a3b;--dark:#12452d;--lime:#73bd45;--red:#c92e35;--bg:#f3f7f3;--ink:#1d2b23;--muted:#64736a;--line:#d8e5db;--white:#fff;--shadow:0 12px 35px #173c2410}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+
 .top{background:linear-gradient(120deg,#075b31,#0b8544);color:#fff;padding:16px max(18px,calc((100% - 1180px)/2));display:flex;align-items:center;gap:16px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand-mark{font-size:30px;font-weight:900;letter-spacing:2px}
-.brand small{display:block;opacity:.86;font-size:11px;letter-spacing:.08em}
+.brand-mark{font-size:28px;font-weight:900;letter-spacing:1.5px}
+.brand small{display:block;opacity:.88;font-size:11px;letter-spacing:.08em}
 .top .spacer{flex:1}
 .top .tag{font-size:12px;border:1px solid #ffffff55;border-radius:99px;padding:7px 12px}
+
 .wrap{max-width:1180px;margin:22px auto;padding:0 18px}
 .hero{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
 .hero h1{margin:0;font-size:24px;color:var(--dark)}
@@ -44,7 +46,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .status{padding:11px 13px;border-radius:10px;background:#edf7ef;color:#245a37;font-size:13px;margin-top:12px}
 
-/* Grade de 4 colunas (001-025 | 026-050 | 051-075 | 076-100) */
+/* Grade de 4 colunas na tela (001–025 | 026–050 | 051–075 | 076–100) */
 .qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .qcol{border:1px solid var(--line);border-radius:12px;padding:8px}
 .qcol-title{background:#eaf4ed;color:var(--dark);font-weight:800;font-size:11px;text-align:center;padding:5px;border-radius:7px;margin-bottom:6px;letter-spacing:.04em}
@@ -71,9 +73,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 .print-card{display:none}
 .pill{background:#eaf4ed;color:var(--dark);padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700}
 
-/* QUADRO DE LEITURA COMPLETO (A4 sem cortes em qualquer tela) */
+/* QUADRO DE LEITURA COMPLETO (A4 sem cortes) */
 .camera-box{background:#f5faf6;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
-.reader-layout{display:grid;grid-template-columns:minmax(280px,460px) 1fr;gap:16px;align-items:start}
+.reader-layout{display:grid;grid-template-columns:minmax(290px,460px) 1fr;gap:16px;align-items:start}
 .camera-stage{background:#14251b;border-radius:12px;overflow:hidden;width:100%;max-height:74vh;aspect-ratio:210/297;margin:0 auto;display:grid;place-items:center;position:relative;border:2px solid #244532}
 .camera-stage video,.camera-stage img.stage-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#14251b;z-index:1}
 .camera-stage canvas.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
@@ -89,43 +91,159 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 @media(max-width:960px){.qgrid{grid-template-columns:repeat(2,1fr)}.reader-layout{grid-template-columns:1fr}}
 @media(max-width:600px){.qgrid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.hero{flex-direction:column;align-items:flex-start}}
 
-/* IMPRESSÃO IDÊNTICA AO PDF OFICIAL (Cartao_Resposta_IAI_SIM_100_questoes.pdf) */
+/* ============================================================================
+   LAYOUT DE IMPRESSÃO 100% FIEL AO PDF (Cartao_Resposta_IAI_SIM_100_questoes.pdf)
+   Dimensões exatas em milímetros extraídas do PDF original (210mm x 297mm)
+   ============================================================================ */
 @page{size:A4 portrait;margin:0}
 @media print{
-  body{background:white}
+  body{background:#fff}
   .top,.wrap,.no-print{display:none!important}
-  .print-card{display:block!important;color:#111;font-family:Arial,Helvetica,sans-serif;width:210mm;height:297mm;position:relative;padding:6mm 12mm 6mm;overflow:hidden}
-  .phead{height:21mm;display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;border-bottom:1.5px solid #087a3b;padding:0 2mm}
-  .plogo{display:flex;align-items:center;gap:6px;font-size:7pt;color:#12452d;line-height:1.15}
-  .plogo.right{justify-content:flex-end;text-align:right}
-  .plogo strong{display:block;font-size:8pt;font-weight:900}
-  .ptitle{text-align:center;color:#12452d}
-  .ptitle strong{display:block;font-size:21pt;letter-spacing:1.5px;line-height:1}
-  .ptitle b{display:inline-block;background:#087a3b;color:#fff;border-radius:10px;padding:1.5px 12px;font-size:8.5pt;margin-top:2px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .pfields{margin-top:2.5mm;border:1px solid #087a3b;background:#f4faf5;border-radius:4px;padding:2mm 3mm;font-size:8.5pt;display:flex;justify-content:space-between;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .pinst{text-align:center;color:#12452d;font-weight:bold;font-size:7pt;margin:2mm 0}
-  .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3mm;height:236mm}
-  .pcol{padding:0 1mm}
-  .pcol-head{border-bottom:1.2px solid #087a3b;color:#12452d;font-weight:900;font-size:7.5pt;text-align:center;padding-bottom:1mm;margin-bottom:1.5mm}
-  .prow{height:9.1mm;display:grid;grid-template-columns:8mm repeat(5,minmax(0,1fr));align-items:center;font-size:7.2pt}
-  .pnum{text-align:right;padding-right:1.5mm;font-weight:bold;color:#1d2b23}
-  .pbub{width:4.4mm;height:4.4mm;border:.4mm solid #111;border-radius:50%;display:grid;place-items:center;font-size:5.5pt;margin:auto;font-weight:700}
-  .pfoot{position:absolute;bottom:7mm;left:13mm;right:13mm;text-align:center;border-top:1.2px solid #087a3b;padding-top:1.5mm;color:#12452d;font-weight:bold;font-size:8pt}
+  .print-card{
+    display:block!important;
+    position:relative;
+    width:210mm;
+    height:297mm;
+    background:#fff;
+    color:#111;
+    font-family:Arial,Helvetica,sans-serif;
+    overflow:hidden;
+  }
 
-  /* 10 MARCADORES FIDUCIAIS EXATOS DO PDF ANEXO (7mm x 7mm) */
-  .marker{position:absolute;width:7mm;height:7mm;background:#000;z-index:10;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  /* 10 MARCADORES FIDUCIAIS PRETOS (7mm x 7mm) NAS COORDENADAS EXATAS DO PDF */
+  .marker{
+    position:absolute;
+    width:7mm;
+    height:7mm;
+    background:#000;
+    z-index:10;
+    print-color-adjust:exact;
+    -webkit-print-color-adjust:exact;
+  }
   /* 6 marcadores externos nas bordas esquerda e direita (topo, meio, base) */
-  .m-tl{top:4mm;left:4mm}
-  .m-tr{top:4mm;right:4mm}
-  .m-ml{top:145mm;left:4mm}
-  .m-mr{top:145mm;right:4mm}
-  .m-bl{bottom:4mm;left:4mm}
-  .m-br{bottom:4mm;right:4mm}
-  /* 4 marcadores internos entre Col 1/2 e Col 3/4 */
-  .m-i1{top:82.1mm;left:57.7mm}
-  .m-i2{top:200.9mm;left:57.7mm}
-  .m-i3{top:82.1mm;left:159.2mm}
-  .m-i4{top:200.9mm;left:159.2mm}
+  .m-tl{left:4mm;top:4mm}
+  .m-tr{right:4mm;top:4mm}
+  .m-ml{left:4mm;top:145mm}
+  .m-mr{right:4mm;top:145mm}
+  .m-bl{left:4mm;bottom:4mm}
+  .m-br{right:4mm;bottom:4mm}
+  /* 4 marcadores internos entre as colunas 1–2 e 3–4 */
+  .m-i1{left:57.75mm;top:82.1mm}
+  .m-i2{left:57.75mm;top:200.9mm}
+  .m-i3{left:159.25mm;top:82.1mm}
+  .m-i4{left:159.25mm;top:200.9mm}
+
+  /* Cabeçalho exato do PDF */
+  .pdf-logo-ifpa{position:absolute;left:17.32mm;top:6mm;width:10.35mm;height:13mm}
+  .pdf-logo-clube{position:absolute;left:181mm;top:6mm;width:13mm;height:13mm}
+  .pdf-title{
+    position:absolute;
+    left:0;right:0;top:7.2mm;
+    text-align:center;
+    font-size:19pt;
+    font-weight:900;
+    color:#12452d;
+    letter-spacing:.5px;
+    line-height:1;
+  }
+  .pdf-line-top{
+    position:absolute;
+    left:13mm;top:23mm;width:184mm;height:0;
+    border-top:.8pt solid #087a3b;
+  }
+
+  /* Caixa Nome e Turma (y = 26.5mm .. 34.5mm) */
+  .pdf-id-box{
+    position:absolute;
+    left:13mm;top:26.5mm;width:184mm;height:8mm;
+    background:#f3f8f4;
+    border:.6pt solid #087a3b;
+    border-radius:2mm;
+    print-color-adjust:exact;
+    -webkit-print-color-adjust:exact;
+  }
+  .pdf-lbl-nome{position:absolute;left:16mm;top:29.2mm;font-size:7.2pt;font-weight:bold;color:#17251c}
+  .pdf-line-nome{position:absolute;left:29mm;top:32.0mm;width:110mm;border-top:.45pt solid #59675e}
+  .pdf-lbl-turma{position:absolute;left:145mm;top:29.2mm;font-size:7.2pt;font-weight:bold;color:#17251c}
+  .pdf-line-turma{position:absolute;left:160mm;top:32.0mm;width:33mm;border-top:.45pt solid #59675e}
+
+  /* Linha de Instrução */
+  .pdf-inst{
+    position:absolute;
+    left:0;right:0;top:37.5mm;
+    text-align:center;
+    font-size:6.5pt;
+    font-weight:bold;
+    color:#12452d;
+  }
+
+  /* 4 Colunas de Questões (001-025, 026-050, 051-075, 076-100) */
+  .pdf-col{position:absolute;top:40.8mm;width:43.5mm}
+  .pdf-col-0{left:13.5mm}
+  .pdf-col-1{left:60.75mm}
+  .pdf-col-2{left:108.0mm}
+  .pdf-col-3{left:155.25mm}
+
+  .pdf-col-head{
+    text-align:center;
+    font-size:6.4pt;
+    font-weight:bold;
+    color:#087a3b;
+    padding-bottom:1.1mm;
+    border-bottom:.35pt solid #9abca2;
+    margin-bottom:1.2mm;
+  }
+
+  /* Cada linha de questão: número à esquerda + 5 bolhas com letra A B C D E acima de cada círculo */
+  .pdf-qrow{
+    height:9.5mm;
+    display:grid;
+    grid-template-columns:8.5mm repeat(5,1fr);
+    align-items:center;
+  }
+  .pdf-qnum{
+    font-size:6.7pt;
+    font-weight:bold;
+    color:#34483a;
+    text-align:right;
+    padding-right:2mm;
+    padding-top:2.1mm;
+  }
+  .pdf-bcell{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    line-height:1;
+  }
+  .pdf-blet{
+    font-size:4.6pt;
+    color:#52645a;
+    margin-bottom:.45mm;
+    font-weight:600;
+  }
+  .pdf-bcirc{
+    width:4.3mm;
+    height:4.3mm;
+    border:.7pt solid #000;
+    border-radius:50%;
+    background:#fff;
+  }
+
+  /* Rodapé exato do PDF */
+  .pdf-line-bot{
+    position:absolute;
+    left:13mm;top:284mm;width:184mm;height:0;
+    border-top:.45pt solid #087a3b;
+  }
+  .pdf-foot{
+    position:absolute;
+    left:0;right:0;top:285.5mm;
+    text-align:center;
+    font-size:6.8pt;
+    font-weight:bold;
+    color:#12452d;
+  }
 }
 </style>
 </head>
@@ -133,10 +251,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 
 <header class="top">
   <div class="brand">
-    <div class="brand-mark">IAI</div>
+    <div class="brand-mark">IAI - SIM</div>
     <div>
       <b>Instrumento de Avaliação Integrada</b>
-      <small>CARTÃO RESPOSTA OFICIAL • 100 QUESTÕES (10 MARCADORES OMR)</small>
+      <small>CARTÃO RESPOSTA OFICIAL • 100 QUESTÕES (MODELO PDF ANEXO)</small>
     </div>
   </div>
   <div class="spacer"></div>
@@ -147,12 +265,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
   <section class="hero">
     <div>
       <h1>Painel de avaliações (100 Questões)</h1>
-      <p>Configure o gabarito, imprima o cartão oficial e faça a leitura óptica completa.</p>
+      <p>Gabarito, impressão fiel ao PDF oficial e leitura óptica completa.</p>
     </div>
     <div class="logos">
-      <!-- Logo IFPA -->
       <div class="logo-pill">
-        <svg width="28" height="36" viewBox="0 0 36 48" aria-label="Logo IFPA">
+        <svg class="logo-ifpa" width="28" height="36" viewBox="0 0 36 48" aria-label="Logo IFPA">
           <circle cx="6.5" cy="6.5" r="5" fill="#c92e35"/>
           <rect x="13.5" y="1.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
           <rect x="25" y="1.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
@@ -166,9 +283,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
         </svg>
         <div><b>INSTITUTO FEDERAL</b><span>Pará • Campus Santarém</span></div>
       </div>
-      <!-- Logo Clube de Matemática -->
       <div class="logo-pill">
-        <svg width="36" height="36" viewBox="0 0 48 48" aria-label="Logo Clube de Matemática">
+        <svg class="logo-clube" width="36" height="36" viewBox="0 0 48 48" aria-label="Logo Clube de Matemática">
           <circle cx="24" cy="24" r="21" fill="#eaf4ed" stroke="#087a3b" stroke-width="2.5"/>
           <circle cx="24" cy="24" r="16.5" fill="none" stroke="#12452d" stroke-width="1.3" stroke-dasharray="3 2"/>
           <polygon points="24,9 36,33 12,33" fill="none" stroke="#087a3b" stroke-width="2"/>
@@ -220,11 +336,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
   <!-- ABA 2: CARTÃO RESPOSTA -->
   <section id="cartao" class="panel">
     <div class="card">
-      <h2>Cartão-resposta oficial (100 questões • 10 marcadores OMR)</h2>
-      <p class="sub">Folha A4 com 4 colunas (001–025, 026–050, 051–075, 076–100), 6 marcadores externos (topo, meio e base) e 4 marcadores internos entre colunas.</p>
+      <h2>Cartão-resposta oficial (Fiel ao PDF IAI - SIM 100 Questões)</h2>
+      <p class="sub">Layout A4 exato com 4 colunas (001–025, 026–050, 051–075, 076–100), letras A–E acima das bolhas, 6 marcadores externos nas bordas laterais e 4 marcadores internos entre colunas.</p>
       <div class="row">
         <button class="btn" id="printCard">Imprimir / Salvar cartão em PDF</button>
-        <span class="muted" style="font-size:12px">Imprima em escala 100% (sem ajustar à página) para preservar a geometria dos 10 marcadores.</span>
+        <span class="muted" style="font-size:12px">Imprima em escala 100% (sem margens adicionais / sem ajustar à página).</span>
       </div>
     </div>
   </section>
@@ -241,7 +357,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 
       <div class="camera-box">
         <div class="reader-layout">
-          <!-- QUADRO DE LEITURA COMPLETO -->
           <div>
             <div class="camera-stage" id="cameraStage">
               <div class="camera-placeholder" id="cameraPlaceholder">
@@ -252,15 +367,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
               <video id="cameraVideo" autoplay playsinline muted class="hide"></video>
               <img id="stageImage" class="stage-img hide" alt="Cartão carregado">
               <canvas id="cameraOverlay" class="overlay hide"></canvas>
-              <div class="camera-guide">Enquadre os 10 quadrados pretos (6 nas bordas + 4 internos)</div>
+              <div class="camera-guide">Enquadre os 10 quadrados pretos (6 laterais + 4 internos)</div>
               <div class="camera-detect" id="cameraDetect">AGUARDANDO CARTÃO</div>
             </div>
           </div>
 
-          <!-- CONTROLES DO LEITOR -->
           <div>
             <h3 style="margin:0 0 6px;color:var(--dark);font-size:16px">Controles de Captura e Leitura OMR</h3>
-            <p class="sub" style="margin-bottom:10px">Você pode fotografar o cartão impresso ou carregar diretamente o arquivo <b>PDF / imagem</b> para leitura imediata.</p>
+            <p class="sub" style="margin-bottom:10px">Carregue diretamente o <b>PDF oficial</b>, uma foto/escaneamento ou utilize a câmera.</p>
 
             <div class="camera-actions">
               <button class="btn" type="button" id="startCamera">Abrir câmera</button>
@@ -289,7 +403,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
             </div>
 
             <div class="camera-status" id="cameraStatus">Aguardando imagem ou câmera.</div>
-            <div class="status" id="omrStatus">Carregue o PDF/imagem do cartão ou capture pela câmera para visualizar o mapeamento completo das 100 questões no quadro ao lado.</div>
+            <div class="status" id="omrStatus">Carregue o PDF/imagem do cartão ou capture pela câmera para visualizar o mapeamento completo das 100 questões.</div>
             <canvas id="cornerCanvas" style="display:none;max-width:100%;width:100%;margin-top:10px;border:1px solid #b8c8bd;border-radius:8px;cursor:crosshair"></canvas>
           </div>
         </div>
@@ -338,51 +452,59 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
   </section>
 </main>
 
-<!-- CARTÃO PARA IMPRESSÃO (10 MARCADORES EXATOS DO PDF ANEXO) -->
+<!-- ==========================================================================
+     CARTÃO PARA IMPRESSÃO IDÊNTICO AO PDF ANEXO (210mm x 297mm)
+     ========================================================================== -->
 <section class="print-card" id="printArea">
+  <!-- 6 Marcadores Externos (Topo, Meio e Base nas laterais) -->
   <i class="marker m-tl"></i><i class="marker m-tr"></i>
   <i class="marker m-ml"></i><i class="marker m-mr"></i>
   <i class="marker m-bl"></i><i class="marker m-br"></i>
+  <!-- 4 Marcadores Internos (Entre Col 1/2 e Col 3/4) -->
   <i class="marker m-i1"></i><i class="marker m-i2"></i>
   <i class="marker m-i3"></i><i class="marker m-i4"></i>
 
-  <div class="phead">
-    <div class="plogo">
-      <svg width="24" height="32" viewBox="0 0 36 48">
-        <circle cx="6.5" cy="6.5" r="5" fill="#c92e35"/>
-        <rect x="13.5" y="1.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-        <rect x="25" y="1.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-        <rect x="2" y="13" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-        <rect x="13.5" y="13" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-        <rect x="2" y="24.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-        <rect x="13.5" y="24.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-        <rect x="25" y="24.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-        <rect x="2" y="36" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-        <rect x="13.5" y="36" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
-      </svg>
-      <div><strong>INSTITUTO FEDERAL</strong>Pará • Santarém</div>
-    </div>
-    <div class="ptitle">
-      <strong>IAI - SIM</strong>
-      <b>CARTÃO RESPOSTA</b>
-    </div>
-    <div class="plogo right">
-      <div><strong>CLUBE DE MATEMÁTICA</strong>IFPA • Santarém</div>
-      <svg width="28" height="28" viewBox="0 0 48 48">
-        <circle cx="24" cy="24" r="21" fill="#eaf4ed" stroke="#087a3b" stroke-width="2.5"/>
-        <polygon points="24,9 36,33 12,33" fill="none" stroke="#087a3b" stroke-width="2"/>
-        <text x="24" y="28" text-anchor="middle" fill="#12452d" font-family="Georgia,serif" font-weight="bold" font-size="14">π</text>
-      </svg>
-    </div>
-  </div>
+  <!-- Logos e Título -->
+  <svg class="pdf-logo-ifpa" viewBox="0 0 36 48">
+    <circle cx="6.5" cy="6.5" r="5" fill="#c92e35"/>
+    <rect x="13.5" y="1.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+    <rect x="25" y="1.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+    <rect x="2" y="13" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+    <rect x="13.5" y="13" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+    <rect x="2" y="24.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+    <rect x="13.5" y="24.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+    <rect x="25" y="24.5" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+    <rect x="2" y="36" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+    <rect x="13.5" y="36" width="9.5" height="9.5" rx="1.8" fill="#087a3b"/>
+  </svg>
 
-  <div class="pfields">
-    <span><b>Nome:</b> ___________________________________________________________</span>
-    <span><b>Turma:</b> _____________________</span>
-  </div>
-  <div class="pinst">PREENCHA UMA ÚNICA ALTERNATIVA POR QUESTÃO • CANETA AZUL OU PRETA • NÃO DOBRE A FOLHA</div>
-  <div class="pgrid" id="printGrid"></div>
-  <div class="pfoot">IAI - SIM • 100 QUESTÕES • ALTERNATIVAS A–E</div>
+  <div class="pdf-title">IAI - SIM</div>
+
+  <svg class="pdf-logo-clube" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="21" fill="#eaf4ed" stroke="#087a3b" stroke-width="2.5"/>
+    <circle cx="24" cy="24" r="16.5" fill="none" stroke="#12452d" stroke-width="1.3" stroke-dasharray="3 2"/>
+    <polygon points="24,9 36,33 12,33" fill="none" stroke="#087a3b" stroke-width="2"/>
+    <text x="24" y="28" text-anchor="middle" fill="#12452d" font-family="Georgia,serif" font-weight="bold" font-size="14">π</text>
+  </svg>
+
+  <div class="pdf-line-top"></div>
+
+  <!-- Caixa Nome e Turma -->
+  <div class="pdf-id-box"></div>
+  <span class="pdf-lbl-nome">Nome:</span>
+  <div class="pdf-line-nome"></div>
+  <span class="pdf-lbl-turma">Turma:</span>
+  <div class="pdf-line-turma"></div>
+
+  <!-- Instrução -->
+  <div class="pdf-inst">PREENCHA UMA ÚNICA ALTERNATIVA POR QUESTÃO • CANETA AZUL OU PRETA • NÃO DOBRE A FOLHA</div>
+
+  <!-- 4 Colunas de Questões -->
+  <div id="printColumnsContainer"></div>
+
+  <!-- Rodapé -->
+  <div class="pdf-line-bot"></div>
+  <div class="pdf-foot">IAI - SIM • 100 QUESTÕES • ALTERNATIVAS A–E</div>
 </section>
 
 <script async src="https://docs.opencv.org/4.x/opencv.js" onload="window.__opencvLoaded=true"></script>
@@ -392,7 +514,7 @@ if (window.pdfjsLib) {
 }
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
-const RESULTS = 'iai_resultados_100_v1', ASSESSMENTS = 'iai_avaliacoes_100_v1', ACTIVE = 'iai_avaliacao_ativa_100_v1';
+const RESULTS = 'iai_resultados_100_v2', ASSESSMENTS = 'iai_avaliacoes_100_v2', ACTIVE = 'iai_avaliacao_ativa_100_v2';
 
 let responses = Array(100).fill('');
 let results = JSON.parse(localStorage.getItem(RESULTS) || '[]');
@@ -401,8 +523,8 @@ let key = {};
 let activeAssessmentId = localStorage.getItem(ACTIVE) || '';
 
 /**
- * COORDENADAS EXATAS EXTRAÍDAS DO PDF OFICIAL (Cartao_Resposta_IAI_SIM_100_questoes (1).pdf)
- * Normalizadas para o espaço retificado A4: W = 1000, H = 1414
+ * GEOMETRIA EXTRAÍDA DIRETAMENTE DO PDF OFICIAL (Cartao_Resposta_IAI_SIM_100_questoes.pdf)
+ * Espaço retificado: W = 1000, H = 1414 (proporção A4 210:297)
  * - 6 marcadores externos: TL(35.7, 35.7), TR(964.3, 35.7), ML(35.7, 707.0), MR(964.3, 707.0), BL(35.7, 1378.3), BR(964.3, 1378.3)
  * - 4 marcadores internos: IM1(291.7, 407.5), IM2(291.7, 973.1), IM3(775.0, 407.5), IM4(775.0, 973.1)
  */
@@ -479,6 +601,23 @@ function makeGrid(target, kind, values) {
 function renderKey() { makeGrid('keyGrid', 'key', Array.from({ length: 100 }, (_, i) => key[i + 1] || '')); }
 function renderStudent() { makeGrid('studentGrid', 'student', responses); }
 
+// Gera as 4 colunas de impressão com as letras A-E acima das bolhas (idêntico ao PDF)
+function buildPrintColumns() {
+  const container = document.getElementById('printColumnsContainer');
+  const titles = ['QUESTÕES 001–025', 'QUESTÕES 026–050', 'QUESTÕES 051–075', 'QUESTÕES 076–100'];
+  container.innerHTML = Array.from({ length: 4 }, (_, col) => {
+    const rowsHtml = Array.from({ length: 25 }, (_, r) => {
+      const n = col * 25 + r + 1;
+      const numStr = String(n).padStart(3, '0');
+      const bubbles = LETTERS.map(ch =>
+        `<div class="pdf-bcell"><span class="pdf-blet">${ch}</span><span class="pdf-bcirc"></span></div>`
+      ).join('');
+      return `<div class="pdf-qrow"><span class="pdf-qnum">${numStr}</span>${bubbles}</div>`;
+    }).join('');
+    return `<div class="pdf-col pdf-col-${col}"><div class="pdf-col-head">${titles[col]}</div>${rowsHtml}</div>`;
+  }).join('');
+}
+
 function showTab(id) {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
@@ -490,6 +629,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 
 renderKey();
 renderStudent();
+buildPrintColumns();
 document.getElementById('questionCount').addEventListener('change', () => { renderKey(); renderStudent(); });
 
 function getActiveAssessment() { return assessments.find(a => a.id === activeAssessmentId) || null; }
@@ -506,7 +646,7 @@ function renderActiveAssessment() {
   const box = document.getElementById('activeAssessmentInfo');
   if (!box) return;
   if (!a) {
-    box.innerHTML = '<b>Nenhum gabarito ativo.</b> Cadastre um gabarito na aba 1 antes de corrigir (a leitura OMR já pode ser testada abaixo).';
+    box.innerHTML = '<b>Nenhum gabarito ativo.</b> Cadastre um gabarito na aba 1 antes de corrigir.';
     document.getElementById('gradeBtn').disabled = true;
     return;
   }
@@ -571,17 +711,9 @@ document.getElementById('saveKey').onclick = () => {
 };
 
 document.getElementById('printCard').onclick = () => window.print();
-const rangesPrint = ['QUESTÕES 001–025', 'QUESTÕES 026–050', 'QUESTÕES 051–075', 'QUESTÕES 076–100'];
-document.getElementById('printGrid').innerHTML = Array.from({ length: 4 }, (_, c) =>
-  `<div class="pcol"><div class="pcol-head">${rangesPrint[c]}</div>` +
-  Array.from({ length: 25 }, (_, r) => {
-    const n = c * 25 + r + 1;
-    return `<div class="prow"><b class="pnum">${String(n).padStart(3, '0')}</b>${LETTERS.map(x => `<span class="pbub">${x}</span>`).join('')}</div>`;
-  }).join('') + '</div>'
-).join('');
 
-// ==================== VISÃO COMPUTACIONAL (10 MARCADORES + 100 QUESTÕES) ====================
-let cameraStream = null, autoScanTimer = null, scanBusy = false, lastReadOverlay = null;
+// ==================== VISÃO COMPUTACIONAL (10 MARCADORES DO PDF + 100 QUESTÕES) ====================
+let cameraStream = null, autoScanTimer = null, scanBusy = false;
 const cameraVideo = document.getElementById('cameraVideo');
 const stageImage = document.getElementById('stageImage');
 const cameraOverlay = document.getElementById('cameraOverlay');
@@ -600,10 +732,10 @@ function setDetectionState(state, label) {
 function orderQuad(pts) {
   const sums = pts.map(p => p.x + p.y), diff = pts.map(p => p.x - p.y);
   return [
-    pts[sums.indexOf(Math.min(...sums))], // TL
-    pts[diff.indexOf(Math.max(...diff))], // TR
-    pts[sums.indexOf(Math.max(...sums))], // BR
-    pts[diff.indexOf(Math.min(...diff))]  // BL
+    pts[sums.indexOf(Math.min(...sums))],
+    pts[diff.indexOf(Math.max(...diff))],
+    pts[sums.indexOf(Math.max(...sums))],
+    pts[diff.indexOf(Math.min(...diff))]
   ];
 }
 
@@ -651,11 +783,6 @@ function extractSquareCandidates(src, mode) {
   return unique;
 }
 
-/**
- * Localiza os 10 marcadores do PDF:
- * - 6 externos (3 na borda esquerda: TL, ML, BL; 3 na borda direita: TR, MR, BR)
- * - 4 internos (2 entre Col 1/2 e 2 entre Col 3/4)
- */
 function detectTenMarkers(src) {
   const modes = ['adaptive', 'otsu', 'fixed'];
   let best = null;
@@ -694,7 +821,6 @@ function detectTenMarkers(src) {
     const L = bestThree(left), R = bestThree(right);
     if (L && R) {
       const quad = orderQuad([L[0], R[0], R[2], L[2]]);
-      // Projeta candidatos internos no sistema normalizado (1000 x 1414) para validar os 4 internos
       const a = cv.matFromArray(4, 1, cv.CV_32FC2, quad.flatMap(p => [p.x, p.y]));
       const b = cv.matFromArray(4, 1, cv.CV_32FC2, PDF_GRID.outerDst.flatMap(p => [p.x, p.y]));
       const Hmat = cv.getPerspectiveTransform(a, b);
@@ -760,7 +886,6 @@ function drawFullFrameOverlay(fid, w, h, bubblesOverlay = null) {
     ctx.restore();
   }
 
-  // Desenha os 10 marcadores detectados
   if (fid.markers) {
     ctx.save();
     for (const m of fid.markers) {
@@ -776,7 +901,6 @@ function drawFullFrameOverlay(fid, w, h, bubblesOverlay = null) {
     ctx.restore();
   }
 
-  // Desenha todas as 500 bolhas mapeadas no quadro de leitura para conferência visual completa
   if (bubblesOverlay && bubblesOverlay.length) {
     ctx.save();
     for (const b of bubblesOverlay) {
@@ -876,7 +1000,7 @@ function runOMROnElement(el) {
   }
   const src = cv.imread(el);
   const fid = detectTenMarkers(src);
-  let quad = fid.valid ? fid.quad : (window.__manualQuad ? orderQuad(window.__manualQuad) : null);
+  const quad = fid.valid ? fid.quad : (window.__manualQuad ? orderQuad(window.__manualQuad) : null);
 
   if (!quad) {
     drawFullFrameOverlay(fid, src.cols, src.rows, null);
@@ -899,12 +1023,11 @@ function runOMROnElement(el) {
 
   const filled = responses.slice(0, total).filter(Boolean).length;
   document.getElementById('omrStatus').innerHTML =
-    `<b>Leitura concluída!</b> ${filled}/${total} respostas identificadas e plotadas no quadro de leitura ao lado. Confira a grade abaixo antes de gerar a nota.`;
+    `<b>Leitura concluída!</b> ${filled}/${total} respostas identificadas e mapeadas no quadro ao lado.`;
   document.getElementById('gradeStatus').textContent = 'Respostas carregadas pela leitura óptica. Clique em "Corrigir e gerar feedback".';
   src.delete();
 }
 
-// Upload de PDF ou Imagem
 document.getElementById('uploadSheet').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -948,7 +1071,6 @@ document.getElementById('readOMR').onclick = () => {
   if (!stageImage.classList.contains('hide') && stageImage.src) runOMROnElement(stageImage);
 };
 
-// Câmera ao vivo
 function stopCamera() {
   if (autoScanTimer) { clearTimeout(autoScanTimer); autoScanTimer = null; }
   if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
@@ -1014,7 +1136,6 @@ document.getElementById('capturePhoto').onclick = () => {
 
 document.getElementById('stopCamera').onclick = () => stopCamera();
 
-// Marcação manual dos 4 cantos (fallback)
 let manualPoints = [];
 const cornerCanvas = document.getElementById('cornerCanvas');
 document.getElementById('manualCorners').onclick = () => {
@@ -1051,7 +1172,6 @@ cornerCanvas.addEventListener('click', ev => {
   }
 });
 
-// Correção e Histórico
 document.getElementById('clearStudent').onclick = () => {
   responses = Array(100).fill('');
   renderStudent();
